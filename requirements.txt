@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+httpx
+python-multipart
+pydantic-settings
+sqlalchemy
+aiosqlite
+psycopg[binary]
+itsdangerous

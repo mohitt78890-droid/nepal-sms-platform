@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nepal SMS Platform</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --ink:#0b1220; --ink-2:#151f34; --paper:#f4f6fb; --panel:#ffffff;
+  --line:#e2e6ef; --muted:#697089; --accent:#0e7c86; --accent-dim:rgba(14,124,134,.12);
+  --good:#1a8f5a; --bad:#c23a3a; --warn:#b7791f;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans',ui-sans-serif,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px}
+a{color:inherit}
+button{font-family:inherit}
+
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+
+.side{background:var(--ink);color:#e7ebf5;padding:22px 16px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:9px;padding:4px 8px 22px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(14,124,134,.28)}
+.brand span{font-weight:700;font-size:13px;letter-spacing:.03em}
+.nav{display:flex;flex-direction:column;gap:2px;flex:1}
+.nav button{
+  all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:13.5px;
+  color:#aab2c8;display:flex;align-items:center;gap:10px;
+}
+.nav button:hover{background:#1a2436;color:#fff}
+.nav button.active{background:var(--ink-2);color:#fff}
+.nav button .ico{width:16px;text-align:center;opacity:.85}
+.side-foot{padding:10px 8px 2px;border-top:1px solid #1e2942;margin-top:12px}
+.mode-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#9aa4bd;padding:6px 0}
+.mode-pill b{color:#fff}
+.logout{all:unset;cursor:pointer;color:#9aa4bd;font-size:12.5px;padding:6px 0;display:block}
+.logout:hover{color:#fff}
+
+.main{padding:28px 34px;max-width:1180px}
+.page{display:none}
+.page.active{display:block}
+.pagehead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px}
+.pagehead h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.pagehead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .value{font-family:var(--mono);font-size:26px;margin-top:6px;font-weight:600}
+.stat.good .value{color:var(--good)}
+.stat.bad .value{color:var(--bad)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}
+.panel h2{font-size:15px;margin:0 0 14px}
+.row{display:flex;gap:12px}
+.col{flex:1}
+
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.03em}
+input,textarea,select{
+  width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);
+  background:#fbfcfe;font-size:13.5px;color:var(--ink);outline:none;font-family:inherit;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+textarea{resize:vertical}
+.field{margin-bottom:14px}
+.charcount{font-size:11px;color:var(--muted);text-align:right;margin-top:4px}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:none;
+  background:var(--ink);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;
+}
+.btn:hover{background:var(--ink-2)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.secondary:hover{background:#f2f4f9}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid #f0cfcf}
+.btn.danger:hover{background:#fdecec}
+.btn.small{padding:6px 11px;font-size:12.5px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #edf0f6}
+tr:last-child td{border-bottom:none}
+.mono{font-family:var(--mono);font-size:12.5px}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.badge.DELIVERED,.badge.SUBMITTED,.badge.completed{background:#e6f5ec;color:var(--good)}
+.badge.FAILED{background:#fdecec;color:var(--bad)}
+.badge.sending,.badge.QUEUED{background:#fdf3e3;color:var(--warn)}
+
+.progwrap{display:none;margin-top:16px}
+.progbar{background:#e5e9f2;border-radius:99px;overflow:hidden;height:10px}
+.progfill{background:var(--accent);height:100%;width:0%;transition:width .25s}
+.progtext{margin-top:8px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+
+.empty{padding:34px 10px;text-align:center;color:var(--muted);font-size:13px}
+
+.toast{
+  position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 16px;
+  border-radius:9px;font-size:13px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);display:none;z-index:50;
+}
+.tag-pill{display:inline-block;background:#eef1f7;color:var(--muted);padding:2px 8px;border-radius:99px;font-size:11px}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{flex-direction:row;overflow-x:auto;padding:12px}
+  .nav{flex-direction:row}
+  .grid4{grid-template-columns:1fr 1fr}
+  .row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="dot"></span><span>NEPAL SMS PLATFORM</span></div>
+    <nav class="nav">
+      <button data-page="overview" class="active"><span class="ico">&#9679;</span>Overview</button>
+      <button data-page="send"><span class="ico">&#9993;</span>Send Campaign</button>
+      <button data-page="contacts"><span class="ico">&#9776;</span>Contacts</button>
+      <button data-page="templates"><span class="ico">&#9998;</span>Templates</button>
+      <button data-page="history"><span class="ico">&#8635;</span>Campaign History</button>
+      <button data-page="settings"><span class="ico">&#9881;</span>Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div class="mode-pill">MODE: <b id="modePill">—</b></div>
+      <button class="logout" id="logoutBtn">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <section class="page active" id="page-overview">
+      <div class="pagehead">
+        <div><h1>Overview</h1><p>Live totals across every campaign sent from this platform.</p></div>
+      </div>
+      <div class="grid4">
+        <div class="stat"><div class="label">Campaigns</div><div class="value mono" id="statCampaigns">0</div></div>
+        <div class="stat"><div class="label">Messages sent</div><div class="value mono" id="statMessages">0</div></div>
+        <div class="stat good"><div class="label">Delivered</div><div class="value mono" id="statDelivered">0</div></div>
+        <div class="stat bad"><div class="label">Failed</div><div class="value mono" id="statFailed">0</div></div>
+      </div>
+      <div class="panel">
+        <h2>Recent campaigns</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Sender</th><th>Total</th><th>Delivered</th><th>Failed</th><th>Status</th></tr></thead>
+          <tbody id="overviewTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="page" id="page-send">
+      <div class="pagehead">
+        <div><h1>Send Campaign</h1><p>Messages are sent concurrently in real time — track progress live below.</p></div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <div class="col field"><label>Campaign name</label><input id="cName" placeholder="e.g. August promo"></div>
+          <div class="col field"><label>Sender ID</label><input id="cSender" placeholder="e.g. MyBrand"></div>
+        </div>
+        <div class="field">
+          <label>Message template <span style="text-transform:none;font-weight:400"> (optional)</span></label>
+          <select id="cTemplate"><option value="">— write custom message —</option></select>
+        </div>
+        <div class="field">
+          <label>Message</label>
+          <textarea id="cMessage" rows="4" maxlength="1000" placeholder="Type your message…" oninput="updateCharCount()"></textarea>
+          <div class="charcount"><span id="charCount">0</span> / 1000 characters</div>
+        </div>
+        <div class="field">
+          <label>Recipients</label>
+          <div class="row" style="margin-bottom:10px">
+            <div class="col"><select id="cAudience" onchange="onAudienceChange()">
+              <option value="paste">Paste numbers manually</option>
+              <option value="all">All contacts</option>
+              <option value="tag">Contacts with tag…</option>
+            </select></div>
+            <div class="col" id="tagPickerWrap" style="display:none"><input id="cTag" placeholder="tag name"></div>
+          </div>
+          <textarea id="cNumbers" rows="7" placeholder="One mobile number per line, e.g.&#10;9812345678&#10;9801234567"></textarea>
+          <div class="charcount"><span id="numberCount">0</span> recipients</div>
+        </div>
+        <button class="btn" id="sendBtn" onclick="sendCampaign()">Send campaign now</button>
+        <div class="progwrap" id="progressWrap">
+          <div class="progbar"><div class="progfill" id="progressBar"></div></div>
+          <div class="progtext" id="progressText"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Send a single test message</h2>
+        <div class="row">
+          <div class="col field"><label>Mobile number</label><input id="tTo" placeholder="98XXXXXXXX"></div>
+          <div class="col field"><label>Sender ID</label><input id="tSender" placeholder="e.g. MyBrand"></div>
+        </div>
+        <div class="field"><label>Message</label><textarea id="tMessage" rows="2" maxlength="1000"></textarea></div>
+        <button class="btn secondary" onclick="sendTest()">Send test</button>
+        <span id="testResult" style="margin-left:10px;font-size:13px;color:var(--muted)"></span>
+      </div>
+    </section>
+
+    <section class="page" id="page-contacts">
+      <div class="pagehead">
+        <div><h1>Contacts</h1><p>Your address book — import a CSV or add contacts one at a time.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Import from CSV</h2>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:-8px">
+          Needs a <span class="mono">mobile</span> (or <span class="mono">phone</span> / <span class="mono">number</span>)
+          column, and optionally <span class="mono">name</span>. Duplicate numbers are skipped automatically.
+        </p>
+        <div class="row" style="align-items:flex-end">
+          <div class="col field"><label>CSV file</label><input type="file" id="importFile" accept=".csv"></div>
+          <div class="col field"><label>Tag (optional)</label><input id="importTag" placeholder="e.g. newsletter"></div>
+          <div><button class="btn" onclick="importContacts()">Import</button></div>
+        </div>
+        <div id="importResult" style="font-size:13px;color:var(--muted)"></div>
+      </div>
+      <div class="panel">
+        <h2>Add a contact</h2>
+        <div class="row" style="align-items:flex-end">
+          <div class="col field"><label>Name</label><input id="ctName" placeholder="Optional"></div>
+          <div class="col field"><label>Mobile</label><input id="ctMobile" placeholder="98XXXXXXXX"></div>
+          <div class="col field"><label>Tag</label><input id="ctTag" placeholder="Optional"></div>
+          <div><button class="btn" onclick="addContact()">Add contact</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row" style="align-items:center;margin-bottom:14px">
+          <h2 style="margin:0">All contacts</h2>
+          <div style="margin-left:auto;width:220px"><input id="contactFilter" placeholder="Filter by tag…" oninput="loadContacts()"></div>
+        </div>
+        <table>
+          <thead><tr><th>Name</th><th>Mobile</th><th>Tag</th><th></th></tr></thead>
+          <tbody id="contactsTable"></tbody>
+        </table>
+        <div class="empty" id="contactsEmpty" style="display:none">No contacts yet — import a CSV or add one above.</div>
+      </div>
+    </section>
+
+    <section class="page" id="page-templates">
+      <div class="pagehead">
+        <div><h1>Message Templates</h1><p>Reusable message text you can pick from when sending a campaign.</p></div>
+      </div>
+      <div class="panel">
+        <h2>New template</h2>
+        <div class="field"><label>Name</label><input id="tplName" placeholder="e.g. Order confirmation"></div>
+        <div class="field"><label>Message body</label><textarea id="tplBody" rows="3" maxlength="1000"></textarea></div>
+        <button class="btn" onclick="addTemplate()">Save template</button>
+      </div>
+      <div class="panel">
+        <h2>Saved templates</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Body</th><th></th></tr></thead>
+          <tbody id="templatesTable"></tbody>
+        </table>
+        <div class="empty" id="templatesEmpty" style="display:none">No templates yet.</div>
+      </div>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="pagehead">
+        <div><h1>Campaign History</h1><p>Every campaign ever sent, with per-message reports.</p></div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Sender</th><th>Total</th><th>Delivered</th><th>Failed</th><th>Status</th><th></th></tr></thead>
+          <tbody id="historyTable"></tbody>
+        </table>
+        <div class="empty" id="historyEmpty" style="display:none">No campaigns sent yet.</div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="pagehead">
+        <div><h1>Settings</h1><p>Current configuration, read from this server's environment.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Provider &amp; mode</h2>
+        <table>
+          <tbody>
+            <tr><td style="color:var(--muted)">Send mode</td><td class="mono" id="setMode">—</td></tr>
+            <tr><td style="color:var(--muted)">Active provider</td><td class="mono" id="setProvider">—</td></tr>
+          </tbody>
+        </table>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:14px">
+          To go live, set <span class="mono">SMS_MODE=live</span> and the matching provider token in
+          <span class="mono">.env</span>, then restart the server. Sending concurrency and rate limits are
+          tuned with <span class="mono">SMS_CONCURRENCY</span> and <span class="mono">SMS_RATE_PER_SECOND</span>.
+        </p>
+      </div>
+      <div class="panel">
+        <h2>API access</h2>
+        <p style="color:var(--muted);font-size:12.5px">
+          Every endpoint this website uses is also a plain REST API, authenticated with an
+          <span class="mono">X-API-Key</span> header set to your <span class="mono">API_KEY</span> env value —
+          use it to integrate campaigns from your own systems. Interactive docs are at
+          <a href="/docs" target="_blank">/docs</a>.
+        </p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3000);
+}
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  if (r.status === 401){ window.location.href = '/login'; throw new Error('unauthorized'); }
+  if (!r.ok){
+    let detail = 'Request failed';
+    try { detail = (await r.json()).detail || detail; } catch(e){}
+    throw new Error(detail);
+  }
+  const ct = r.headers.get('content-type') || '';
+  return ct.includes('application/json') ? r.json() : r.text();
+}
+
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+    onPageShown(btn.dataset.page);
+  });
+});
+function onPageShown(page){
+  if (page === 'overview') loadOverview();
+  if (page === 'send'){ loadTemplateOptions(); }
+  if (page === 'contacts') loadContacts();
+  if (page === 'templates') loadTemplates();
+  if (page === 'history') loadHistory();
+  if (page === 'settings') loadSettings();
+}
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await api('/api/v1/auth/logout', {method:'POST'});
+  window.location.href = '/login';
+});
+
+async function loadOverview(){
+  const health = await api('/health');
+  document.getElementById('modePill').textContent = `${health.mode.toUpperCase()} · ${health.provider}`;
+  const campaigns = await api('/api/v1/campaigns');
+  let messages=0, delivered=0, failed=0;
+  campaigns.forEach(c => { messages += c.total; delivered += c.delivered; failed += c.failed; });
+  document.getElementById('statCampaigns').textContent = campaigns.length;
+  document.getElementById('statMessages').textContent = messages;
+  document.getElementById('statDelivered').textContent = delivered;
+  document.getElementById('statFailed').textContent = failed;
+  document.getElementById('overviewTable').innerHTML = campaigns.slice(0,8).map(c => `
+    <tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.sender_id)}</td><td class="mono">${c.total}</td>
+    <td class="mono">${c.delivered}</td><td class="mono">${c.failed}</td>
+    <td><span class="badge ${c.status}">${c.status}</span></td></tr>`).join('')
+    || `<tr><td colspan="6" class="empty">No campaigns yet — send your first one.</td></tr>`;
+}
+
+function updateCharCount(){ document.getElementById('charCount').textContent = document.getElementById('cMessage').value.length; }
+document.getElementById('cNumbers').addEventListener('input', updateNumberCount);
+function updateNumberCount(){
+  const n = document.getElementById('cNumbers').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length;
+  document.getElementById('numberCount').textContent = n;
+}
+function onAudienceChange(){
+  const mode = document.getElementById('cAudience').value;
+  document.getElementById('tagPickerWrap').style.display = mode === 'tag' ? 'block' : 'none';
+  document.getElementById('cNumbers').style.display = mode === 'paste' ? 'block' : 'none';
+}
+document.getElementById('cTemplate').addEventListener('change', (e) => {
+  const body = e.target.selectedOptions[0]?.dataset.body;
+  if (body){ document.getElementById('cMessage').value = body; updateCharCount(); }
+});
+
+async function loadTemplateOptions(){
+  const templates = await api('/api/v1/templates');
+  const sel = document.getElementById('cTemplate');
+  sel.innerHTML = '<option value="">— write custom message —</option>' +
+    templates.map(t => `<option value="${t.id}" data-body="${escapeHtml(t.body)}">${escapeHtml(t.name)}</option>`).join('');
+}
+
+async function resolveRecipients(){
+  const mode = document.getElementById('cAudience').value;
+  if (mode === 'paste'){
+    return document.getElementById('cNumbers').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  }
+  if (mode === 'all'){
+    const contacts = await api('/api/v1/contacts');
+    return contacts.map(c => c.mobile);
+  }
+  if (mode === 'tag'){
+    const tag = document.getElementById('cTag').value.trim();
+    if (!tag){ toast('Enter a tag to filter contacts by'); return []; }
+    const contacts = await api('/api/v1/contacts?tag=' + encodeURIComponent(tag));
+    return contacts.map(c => c.mobile);
+  }
+  return [];
+}
+
+async function sendCampaign(){
+  const name = document.getElementById('cName').value.trim();
+  const sender = document.getElementById('cSender').value.trim();
+  const message = document.getElementById('cMessage').value.trim();
+  const btn = document.getElementById('sendBtn');
+  if (!name || !sender || !message){ toast('Fill in campaign name, sender ID, and message'); return; }
+  const numbers = await resolveRecipients();
+  if (!numbers.length){ toast('No recipients found'); return; }
+
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const data = await api('/api/v1/campaigns', {
+      method:'POST', body: JSON.stringify({name, sender_id:sender, message, numbers})
+    });
+    watchCampaign(data.campaign_id, data.total);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send campaign now';
+  }
+}
+
+function watchCampaign(id, total){
+  const wrap = document.getElementById('progressWrap');
+  const bar = document.getElementById('progressBar');
+  const text = document.getElementById('progressText');
+  wrap.style.display = 'block';
+  bar.style.width = '0%';
+  text.textContent = `0 / ${total} sent`;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws/campaigns/${id}`);
+  ws.onmessage = (evt) => {
+    const d = JSON.parse(evt.data);
+    if (d.type === 'message'){
+      const done = d.submitted + d.delivered + d.failed;
+      const pct = total ? Math.round((done/total)*100) : 0;
+      bar.style.width = pct + '%';
+      text.textContent = `${done} / ${total} sent — delivered ${d.delivered}, failed ${d.failed}`;
+    } else if (d.type === 'complete'){
+      text.textContent += ' — campaign complete';
+      ws.close();
+    }
+  };
+  ws.onerror = () => ws.close();
+}
+
+async function sendTest(){
+  const to = document.getElementById('tTo').value.trim();
+  const sender = document.getElementById('tSender').value.trim();
+  const message = document.getElementById('tMessage').value.trim();
+  const out = document.getElementById('testResult');
+  if (!to || !sender || !message){ toast('Fill in all three fields'); return; }
+  out.textContent = 'Sending…';
+  try {
+    const data = await api('/api/v1/messages', {method:'POST', body: JSON.stringify({to, sender_id:sender, message})});
+    out.textContent = `Status: ${data.status}`;
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function loadContacts(){
+  const tag = document.getElementById('contactFilter').value.trim();
+  const contacts = await api('/api/v1/contacts' + (tag ? '?tag=' + encodeURIComponent(tag) : ''));
+  const tbody = document.getElementById('contactsTable');
+  tbody.innerHTML = contacts.map(c => `
+    <tr><td>${escapeHtml(c.name) || '<span style=\"color:var(--muted)\">—</span>'}</td>
+    <td class="mono">${escapeHtml(c.mobile)}</td>
+    <td>${c.tag ? `<span class="tag-pill">${escapeHtml(c.tag)}</span>` : ''}</td>
+    <td><button class="btn danger small" onclick="deleteContact(${c.id})">Remove</button></td></tr>`).join('');
+  document.getElementById('contactsEmpty').style.display = contacts.length ? 'none' : 'block';
+}
+async function addContact(){
+  const name = document.getElementById('ctName').value.trim();
+  const mobile = document.getElementById('ctMobile').value.trim();
+  const tag = document.getElementById('ctTag').value.trim();
+  if (!mobile){ toast('Enter a mobile number'); return; }
+  try {
+    await api('/api/v1/contacts', {method:'POST', body: JSON.stringify({name, mobile, tag})});
+    document.getElementById('ctName').value = '';
+    document.getElementById('ctMobile').value = '';
+    document.getElementById('ctTag').value = '';
+    toast('Contact added');
+    loadContacts();
+  } catch (e) { toast(e.message); }
+}
+async function deleteContact(id){
+  await api('/api/v1/contacts/' + id, {method:'DELETE'});
+  loadContacts();
+}
+async function importContacts(){
+  const file = document.getElementById('importFile').files[0];
+  const tag = document.getElementById('importTag').value.trim();
+  if (!file){ toast('Choose a CSV file first'); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await fetch('/api/v1/contacts/import?tag=' + encodeURIComponent(tag), {method:'POST', body: fd});
+  if (r.status === 401){ window.location.href = '/login'; return; }
+  const data = await r.json();
+  document.getElementById('importResult').textContent =
+    `Parsed ${data.parsed}, added ${data.added}, skipped ${data.skipped_duplicates} duplicates.`;
+  loadContacts();
+}
+
+async function loadTemplates(){
+  const templates = await api('/api/v1/templates');
+  const tbody = document.getElementById('templatesTable');
+  tbody.innerHTML = templates.map(t => `
+    <tr><td>${escapeHtml(t.name)}</td><td style="max-width:420px">${escapeHtml(t.body)}</td>
+    <td><button class="btn danger small" onclick="deleteTemplate(${t.id})">Remove</button></td></tr>`).join('');
+  document.getElementById('templatesEmpty').style.display = templates.length ? 'none' : 'block';
+}
+async function addTemplate(){
+  const name = document.getElementById('tplName').value.trim();
+  const body = document.getElementById('tplBody').value.trim();
+  if (!name || !body){ toast('Enter both a name and message body'); return; }
+  await api('/api/v1/templates', {method:'POST', body: JSON.stringify({name, body})});
+  document.getElementById('tplName').value = '';
+  document.getElementById('tplBody').value = '';
+  toast('Template saved');
+  loadTemplates();
+}
+async function deleteTemplate(id){
+  await api('/api/v1/templates/' + id, {method:'DELETE'});
+  loadTemplates();
+}
+
+async function loadHistory(){
+  const campaigns = await api('/api/v1/campaigns');
+  const tbody = document.getElementById('historyTable');
+  tbody.innerHTML = campaigns.map(c => `
+    <tr><td class="mono">${c.id}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.sender_id)}</td>
+    <td class="mono">${c.total}</td><td class="mono">${c.delivered}</td><td class="mono">${c.failed}</td>
+    <td><span class="badge ${c.status}">${c.status}</span></td>
+    <td><a class="btn secondary small" href="/api/v1/campaigns/${c.id}/report">Download report</a></td></tr>`).join('');
+  document.getElementById('historyEmpty').style.display = campaigns.length ? 'none' : 'block';
+}
+
+async function loadSettings(){
+  const health = await api('/health');
+  document.getElementById('setMode').textContent = health.mode;
+  document.getElementById('setProvider').textContent = health.provider;
+}
+
+function escapeHtml(s){
+  return (s ?? '').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+loadOverview();
+setInterval(() => { if (document.getElementById('page-overview').classList.contains('active')) loadOverview(); }, 5000);
+</script>
+</body>
+</html>

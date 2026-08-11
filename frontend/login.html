@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in — Nepal SMS Platform</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --ink:#0b1220; --paper:#f4f6fb; --panel:#ffffff;
+    --line:#e2e6ef; --muted:#697089; --accent:#0e7c86; --accent-ink:#ffffff;
+    --danger:#c23a3a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(600px 400px at 15% 15%, rgba(14,124,134,.10), transparent 60%),
+      radial-gradient(500px 380px at 85% 85%, rgba(14,124,134,.08), transparent 60%),
+      var(--paper);
+    font-family:'IBM Plex Sans',ui-sans-serif,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    color:var(--ink);
+  }
+  .card{
+    width:100%; max-width:380px; background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:36px 32px; box-shadow:0 20px 45px -25px rgba(11,18,32,.35);
+  }
+  .mark{display:flex; align-items:center; gap:10px; margin-bottom:22px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(14,124,134,.18)}
+  .mark span{font-weight:700; letter-spacing:.01em; font-size:15px}
+  h1{font-size:21px; margin:0 0 4px; letter-spacing:-.01em}
+  p.sub{margin:0 0 26px; color:var(--muted); font-size:13.5px}
+  label{display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin:16px 0 6px; text-transform:uppercase; letter-spacing:.04em}
+  input{
+    width:100%; padding:11px 12px; border-radius:9px; border:1px solid var(--line);
+    background:#fbfcfe; font-size:14.5px; color:var(--ink); outline:none;
+  }
+  input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,124,134,.15)}
+  button{
+    width:100%; margin-top:22px; padding:12px; border:none; border-radius:9px;
+    background:var(--ink); color:#fff; font-size:14.5px; font-weight:600; cursor:pointer;
+  }
+  button:hover{background:#1a2436}
+  button:disabled{opacity:.6; cursor:default}
+  .err{
+    display:none; margin-top:14px; padding:10px 12px; border-radius:8px; font-size:13px;
+    background:#fdecec; color:var(--danger); border:1px solid #f3c8c8;
+  }
+  .hint{margin-top:20px; font-size:12px; color:var(--muted); line-height:1.5}
+  code{background:#eef1f7; padding:1px 5px; border-radius:4px; font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="mark"><span class="dot"></span><span>NEPAL SMS PLATFORM</span></div>
+  <h1>Sign in</h1>
+  <p class="sub">Access your campaigns, contacts, and live send status.</p>
+  <form id="loginForm">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <button type="submit" id="submitBtn">Sign in</button>
+  </form>
+  <div class="err" id="err"></div>
+  <div class="hint">
+    Default credentials are set in <code>.env</code> as <code>ADMIN_USERNAME</code>
+    / <code>ADMIN_PASSWORD</code>. Change them before deploying anywhere real.
+  </div>
+</div>
+<script>
+const form = document.getElementById('loginForm');
+const err = document.getElementById('err');
+const btn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  err.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  try {
+    const r = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+      }),
+    });
+    if (!r.ok) {
+      const data = await r.json().catch(() => ({}));
+      err.textContent = data.detail || 'Sign in failed. Check your username and password.';
+      err.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+      return;
+    }
+    window.location.href = '/';
+  } catch (e2) {
+    err.textContent = 'Could not reach the server. Please try again.';
+    err.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+  }
+});
+</script>
+</body>
+</html>
