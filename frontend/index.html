@@ -460,7 +460,7 @@ async function sendTest(){
   out.textContent = 'Sending…';
   try {
     const data = await api('/api/v1/messages', {method:'POST', body: JSON.stringify({to, sender_id:sender, message})});
-    out.textContent = `Status: ${data.status}`;
+    out.textContent = data.error ? `Status: ${data.status} — ${data.error}` : `Status: ${data.status}`;
   } catch (e) { out.textContent = 'Error: ' + e.message; }
 }
 

@@ -158,7 +158,7 @@ async def send_one(req: SendRequest):
         )
         db.add(m)
         await db.commit()
-        return {"success": result["accepted"], "message_id": m.id, "status": m.status}
+        return {"success": result["accepted"], "message_id": m.id, "status": m.status, "error": m.error}
 
 
 @app.post("/api/v1/campaigns", dependencies=[Depends(auth)])
