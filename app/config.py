@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     sparrow_base_url: str = "https://api.sparrowsms.com/v2"
     aakash_auth_token: str = ""
     aakash_base_url: str = "https://sms.aakashsms.com/sms/v3"
+    laaffic_api_key: str = ""
+    laaffic_api_secret: str = ""
+    laaffic_app_id: str = ""
+    laaffic_base_url: str = "https://api.laaffic.com/v3"
     api_key: str = ""
     sms_concurrency: int = 10
     sms_rate_per_second: float = 5.0

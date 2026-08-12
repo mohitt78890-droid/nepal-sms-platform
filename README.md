@@ -13,7 +13,7 @@ Features:
   detection and tagging so you can target a segment ("newsletter", "vip", …)
 - Reusable message templates
 - Campaign history with per-campaign CSV report download
-- Real provider adapters for Sparrow SMS and AakashSMS
+- Real provider adapters for Sparrow SMS, AakashSMS, and Laaffic
 - Sandbox/live switch
 - Dual auth: session login for the website, API-key auth for integrations
 - Optional delivery-receipt webhook (`POST /api/v1/webhooks/delivery`)
@@ -35,7 +35,7 @@ in — send a test message, import contacts, save a template, launch a campaign.
 - The background task fires all messages concurrently through an
   `asyncio.Semaphore(SMS_CONCURRENCY)` and a shared throttle so the overall
   send rate never exceeds `SMS_RATE_PER_SECOND` — tune both to match your
-  provider's actual rate limit (check your Sparrow/Aakash account terms; going
+  provider's actual rate limit (check your provider's account terms; going
   over their limit gets requests rejected or the account flagged).
 - Each result is written to the DB and pushed instantly over
   `GET /ws/campaigns/{campaign_id}` (WebSocket) so the dashboard's progress
@@ -51,7 +51,7 @@ and can scale across workers.
 IMPORTANT:
 - Default SMS_MODE=sandbox. No real SMS is sent.
 - Real sending requires a provider account, approved sender ID/routes, and
-  provider credentials — set SMS_MODE=live and SMS_PROVIDER=sparrow|aakash
+  provider credentials — set SMS_MODE=live and SMS_PROVIDER=sparrow|aakash|laaffic
   in `.env`, plus that provider's token.
 - Change ADMIN_USERNAME / ADMIN_PASSWORD / SECRET_KEY before deploying this
   anywhere reachable by anyone else.
